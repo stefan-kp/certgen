@@ -1,0 +1,23 @@
+# ============================================================================
+# Certbot via Docker — Let's Encrypt wildcard certificate for ${DOMAIN}
+# ----------------------------------------------------------------------------
+# This container is not long-running. It is started on demand by:
+#   - scripts/cert-issue.sh   (initial issuance)
+#   - scripts/cert-renew.sh   (weekly renewal check)
+#
+# Volume mappings:
+#   ./letsencrypt           → /etc/letsencrypt    (certs + account state)
+#   ./logs                  → /var/log/letsencrypt
+#   ./cloudflare.ini        → /cloudflare.ini     (API token, chmod 600)
+# ============================================================================
+services:
+  certbot:
+    image: certbot/dns-cloudflare:latest
+    container_name: certgen-certbot
+    volumes:
+      - ./letsencrypt:/etc/letsencrypt
+      - ./logs:/var/log/letsencrypt
+      - ./cloudflare.ini:/cloudflare.ini:ro
+    # Default command is overridden by scripts/cert-*.sh.
+    entrypoint: ["certbot"]
+    command: ["--version"]

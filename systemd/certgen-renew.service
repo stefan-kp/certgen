@@ -1,0 +1,15 @@
+[Unit]
+Description=certgen — Let's Encrypt wildcard renewal
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# NOTE: change this to the user that owns the certgen directory and is in
+# the docker group. Use root if your sudoers config doesn't allow the user
+# to reload nginx without a password.
+User=stefan
+WorkingDirectory=/opt/certgen
+ExecStart=/opt/certgen/scripts/cert-renew.sh
+StandardOutput=append:/opt/certgen/logs/renew.systemd.log
+StandardError=append:/opt/certgen/logs/renew.systemd.log

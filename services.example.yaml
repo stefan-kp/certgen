@@ -1,0 +1,66 @@
+# ============================================================================
+# certgen — services registry
+# ----------------------------------------------------------------------------
+# Copy this file to services.yaml and customize for your setup:
+#     cp services.example.yaml services.yaml
+#
+# Each entry becomes:
+#   - one nginx server block for ${name}.${DOMAIN}
+#   - one card on the dashboard (unless dashboard: false)
+#   - (MODE=home) resolved by the dnsmasq wildcard automatically
+#
+# Per-service fields:
+#   name        Subdomain part. Required.      e.g. "jupyter" → jupyter.example.com
+#   target      Full URL: "http://HOST:PORT" or "https://HOST:PORT"
+#               Defaults to http://127.0.0.1:${port}
+#   port        Shorthand for target=http://127.0.0.1:${port}
+#   enabled     true|false (default: true) — disable without deleting
+#   websocket   true|false (default: true, harmless for plain HTTP services)
+#
+# Optional dashboard fields:
+#   title       Display name (default: name)
+#   icon        Emoji or HTML entity
+#   tag         Category label
+#   desc        Short description shown on the card
+#   dashboard   false → service is proxied but not shown on the dashboard
+# ============================================================================
+
+# Render a dashboard at https://${DOMAIN}/ and https://www.${DOMAIN}/ listing
+# all enabled services. Set to false to return 404 on the apex.
+apex_dashboard: true
+
+services:
+  # --- Examples — replace with your own services ----------------------------
+
+  - name: jupyter
+    port: 8888
+    title: Jupyter Notebook
+    icon: "📓"
+    tag: Data Science
+    desc: Interactive notebooks for data analysis and ML.
+
+  - name: code
+    port: 8443
+    title: VS Code
+    icon: "💻"
+    tag: Development
+    desc: Full IDE in the browser via code-server.
+
+  - name: chat
+    port: 3000
+    title: Open WebUI
+    icon: "🤖"
+    tag: AI
+    desc: Local LLM frontend (Ollama, etc.).
+
+  # Service running on another host in your LAN:
+  # - name: plex
+  #   target: http://192.168.1.40:32400
+  #   title: Plex
+  #   icon: "🎬"
+  #   tag: Media
+
+  # Service you want proxied but hidden from the dashboard:
+  # - name: admin
+  #   port: 9000
+  #   dashboard: false

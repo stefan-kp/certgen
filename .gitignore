@@ -1,0 +1,14 @@
+# Secrets — never commit
+.env
+cloudflare.ini
+
+# User-specific configuration (copy from services.example.yaml)
+services.yaml
+
+# Certbot state and logs
+letsencrypt/
+logs/
+webroot/
+
+# Tooling
+.claude/

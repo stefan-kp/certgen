@@ -1,0 +1,12 @@
+[Unit]
+Description=certgen — weekly renewal check
+
+[Timer]
+# Every Sunday at 03:30, with up to 30 minutes of random delay to spread
+# load on Let's Encrypt's servers.
+OnCalendar=Sun *-*-* 03:30:00
+RandomizedDelaySec=1800
+Persistent=true
+
+[Install]
+WantedBy=timers.target
