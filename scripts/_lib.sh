@@ -18,6 +18,7 @@ else
 fi
 
 : "${DOMAIN:?DOMAIN not set in .env}"
+: "${EXT_DOMAIN:=}"
 : "${MODE:=home}"
 : "${LE_STAGING:=0}"
 : "${LETSENCRYPT_EMAIL:?LETSENCRYPT_EMAIL not set in .env}"

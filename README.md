@@ -33,6 +33,7 @@ no `pi5.local:8442` URLs.
   - [Step 8 — Make every device in your LAN use it](#step-8--make-every-device-in-your-lan-use-it)
   - [Step 9 — Auto-renewal](#step-9--auto-renewal)
 - [Internet setup (public VPS)](#internet-setup-public-vps)
+- [External access via Tailscale (optional)](#external-access-via-tailscale-optional)
 - [How it works](#how-it-works)
 - [`services.yaml` reference](#servicesyaml-reference)
 - [Security considerations — read this](#security-considerations--read-this)
@@ -199,6 +200,7 @@ LETSENCRYPT_EMAIL=you@yourdomain.com
 MODE=home
 PI_IP=192.168.1.10       # this server's IP in your LAN — find it with: ip -4 addr | grep eth0
 LE_STAGING=1             # ← keep at 1 for the first run!
+EXT_DOMAIN=              # optional — see "External access via Tailscale" below. Leave empty for now.
 ```
 
 > 💡 **Why `LE_STAGING=1` first?** If your DNS is misconfigured or the token
@@ -406,6 +408,66 @@ install Docker.
 
 A full walkthrough from "I just bought a VPS" to "HTTPS is live" is in
 **[INTERNET-SETUP.md](INTERNET-SETUP.md)**.
+
+---
+
+## External access via Tailscale (optional)
+
+`MODE=home` keeps everything on your LAN. But what if you want to reach the
+same services from your phone or laptop when you're *not* home — without
+exposing anything to the public internet?
+
+[Tailscale](https://tailscale.com/) gives every device a stable IP in the
+`100.64.0.0/10` range, reachable only inside your private tailnet. certgen can
+serve all your services under a **second domain** that points at that
+Tailscale IP — alongside the LAN setup, on the same cert.
+
+Set one variable in `.env`:
+
+```bash
+EXT_DOMAIN=ext.yourdomain.com
+```
+
+With this set:
+
+- The wildcard cert is **also** issued for `*.${EXT_DOMAIN}` (a single cert,
+  same renewal lineage).
+- Every service gets a second `server_name`, so it answers at both
+  `${name}.${DOMAIN}` (LAN) **and** `${name}.${EXT_DOMAIN}` (Tailscale).
+- The dashboard rewrites its links to `*.${EXT_DOMAIN}` automatically when
+  opened via the external domain, so the links stay reachable from outside.
+
+### Setup
+
+1. **Install Tailscale** on this host and note its Tailscale IP:
+   ```bash
+   tailscale ip -4        # e.g. 100.81.242.111
+   ```
+
+2. **Point the external wildcard at it.** In Cloudflare DNS, add an
+   `A` record:
+   ```
+   *.ext.yourdomain.com   A   100.81.242.111
+   ```
+   It's a private IP, so it only resolves usefully from devices on your
+   tailnet — that's the whole point.
+
+   > Wildcard certs only cover one label, so `*.yourdomain.com` does **not**
+   > cover `code.ext.yourdomain.com`. That's why `EXT_DOMAIN` adds its own
+   > `*.${EXT_DOMAIN}` to the cert.
+
+3. **Set `EXT_DOMAIN`** in `.env`, then re-issue the cert and re-apply:
+   ```bash
+   ./scripts/cert-issue.sh      # extends the cert with *.${EXT_DOMAIN}
+   ./scripts/apply-config.sh    # adds the second server_name to every block
+   ```
+
+In `MODE=home` the local dnsmasq wildcard (`*.${DOMAIN} → PI_IP`) already
+covers `*.${EXT_DOMAIN}` too, so nothing extra is needed for LAN resolution.
+
+> **Note:** this only proxies HTTP(S). Non-HTTP protocols (SMB, SSH, etc.)
+> don't go through nginx — reach those directly over Tailscale on the host's
+> `100.x` IP. A pretty `${EXT_DOMAIN}` hostname is optional convenience there.
 
 ---
 

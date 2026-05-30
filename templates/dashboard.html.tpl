@@ -421,6 +421,21 @@
     </footer>
   </div>
   <script>
+    // If this dashboard is opened via the external (e.g. Tailscale) domain,
+    // rewrite every service link to that domain so the links stay reachable
+    // from outside the LAN. No-op when EXT_DOMAIN is not configured or when
+    // viewed on the base domain.
+    (function () {
+      var base = "{{DOMAIN}}", ext = "{{EXT_DOMAIN}}";
+      if (!ext) return;
+      var host = location.hostname;
+      if (host !== ext && !host.endsWith("." + ext)) return;
+      document.querySelectorAll('a.link-btn').forEach(function (a) {
+        a.href = a.href.replace("." + base + "/", "." + ext + "/");
+      });
+    })();
+  </script>
+  <script>
     // Poll /stats.json (refreshed by pi-stats.timer every 5s).
     // Uses cache:no-store so the browser doesn't pin a stale copy.
     (function () {

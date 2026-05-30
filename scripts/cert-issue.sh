@@ -26,6 +26,14 @@ esac
 log "MODE=$MODE → DNS-01 challenge via Cloudflare (wildcard *.$DOMAIN)"
 ensure_cloudflare_ini
 
+# Base domain (+ wildcard). Optionally extend with an external domain wildcard
+# (e.g. a Tailscale-only *.ext.$DOMAIN) so the same cert/lineage covers both.
+CERT_DOMAINS=(-d "$DOMAIN" -d "*.$DOMAIN")
+if [[ -n "${EXT_DOMAIN:-}" ]]; then
+    log "Including external domain in cert: *.$EXT_DOMAIN"
+    CERT_DOMAINS+=(-d "*.$EXT_DOMAIN")
+fi
+
 docker compose run --rm certbot certonly \
     --non-interactive \
     --agree-tos \
@@ -33,8 +41,8 @@ docker compose run --rm certbot certonly \
     --dns-cloudflare \
     --dns-cloudflare-credentials /cloudflare.ini \
     --dns-cloudflare-propagation-seconds 30 \
-    -d "$DOMAIN" \
-    -d "*.$DOMAIN" \
+    --cert-name "$DOMAIN" \
+    "${CERT_DOMAINS[@]}" \
     $STAGING_FLAG
 
 # Certbot creates live/ as root:root 0700 — use sudo to check.

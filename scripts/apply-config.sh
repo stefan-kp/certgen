@@ -29,7 +29,7 @@ if ! python3 -c "import yaml" 2>/dev/null; then
 fi
 
 # render.py reads these from the environment
-export DOMAIN FULLCHAIN PRIVKEY DASHBOARD_ROOT
+export DOMAIN EXT_DOMAIN FULLCHAIN PRIVKEY DASHBOARD_ROOT
 
 # --- nginx site ---
 TMP_NGINX="$(mktemp)"; trap 'rm -f "$TMP_NGINX" "$TMP_HTML"' EXIT

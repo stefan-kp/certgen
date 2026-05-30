@@ -31,6 +31,9 @@ TEMPLATE_DASHBOARD = ROOT / "templates" / "dashboard.html.tpl"
 
 # --- ENV -------------------------------------------------------------------
 DOMAIN = os.environ["DOMAIN"]
+# Optional second domain under which every service is also served (e.g. a
+# Tailscale-only *.ext.${DOMAIN}). Empty string = feature disabled.
+EXT_DOMAIN = os.environ.get("EXT_DOMAIN", "").strip()
 FULLCHAIN = os.environ["FULLCHAIN"]
 PRIVKEY = os.environ["PRIVKEY"]
 DASHBOARD_ROOT = os.environ.get("DASHBOARD_ROOT", f"/var/www/html/{DOMAIN}")
@@ -91,7 +94,7 @@ NGINX_PROXY_SITE = """\
 server {{
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name {subdomain};
+    server_name {server_names};
 
     ssl_certificate     {fullchain};
     ssl_certificate_key {privkey};
@@ -125,7 +128,7 @@ server {{
 server {{
     listen 80;
     listen [::]:80;
-    server_name {subdomain};
+    server_name {server_names};
     return 301 https://$host$request_uri;
 }}
 """
@@ -135,7 +138,7 @@ NGINX_APEX_DASHBOARD = """\
 server {{
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name {domain} www.{domain};
+    server_name {apex_names};
 
     ssl_certificate     {fullchain};
     ssl_certificate_key {privkey};
@@ -156,8 +159,8 @@ server {{
 server {{
     listen 80;
     listen [::]:80;
-    server_name {domain} www.{domain};
-    return 301 https://{domain}$request_uri;
+    server_name {apex_names};
+    return 301 https://$host$request_uri;
 }}
 """
 
@@ -167,14 +170,23 @@ def render_nginx(data: dict) -> str:
                                fullchain=FULLCHAIN, privkey=PRIVKEY)]
 
     if data.get("apex_dashboard", True):
+        apex_names = f"{DOMAIN} www.{DOMAIN}"
+        if EXT_DOMAIN:
+            apex_names += f" {EXT_DOMAIN}"
         out.append(NGINX_APEX_DASHBOARD.format(
-            domain=DOMAIN, fullchain=FULLCHAIN, privkey=PRIVKEY,
+            domain=DOMAIN, apex_names=apex_names,
+            fullchain=FULLCHAIN, privkey=PRIVKEY,
             dashboard_root=DASHBOARD_ROOT,
         ))
 
     for s in data["services"]:
+        subdomain = f"{s['name']}.{DOMAIN}"
+        server_names = subdomain
+        if EXT_DOMAIN:
+            server_names += f" {s['name']}.{EXT_DOMAIN}"
         out.append(NGINX_PROXY_SITE.format(
-            subdomain=f"{s['name']}.{DOMAIN}",
+            subdomain=subdomain,
+            server_names=server_names,
             desc=s["desc"] or s["title"],
             target=s["target"],
             fullchain=FULLCHAIN,
@@ -207,6 +219,7 @@ def render_dashboard(data: dict) -> str:
     template = TEMPLATE_DASHBOARD.read_text()
     return (template
             .replace("{{DOMAIN}}", DOMAIN)
+            .replace("{{EXT_DOMAIN}}", EXT_DOMAIN)
             .replace("{{CARDS}}", cards_html)
             .replace("{{COUNT}}", str(len(cards))))
 
